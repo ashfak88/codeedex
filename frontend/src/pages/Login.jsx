@@ -1,0 +1,172 @@
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { LogIn, Key, Mail, ShieldAlert } from 'lucide-react';
+import { toast } from 'react-toastify';
+
+const Login = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters long');
+      toast.warning('Password must be at least 6 characters long');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const res = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message || 'Login failed');
+      }
+
+      login(data);
+      toast.success('Logged in successfully!');
+      if (data.role === 'admin') {
+        navigate('/admin');
+      } else {
+        navigate('/employee');
+      }
+    } catch (err) {
+      setError(err.message);
+      toast.error(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: '80vh',
+      padding: '20px'
+    }}>
+      <div className="glass-panel" style={{
+        width: '100%',
+        maxWidth: '450px',
+        padding: '40px',
+        textAlign: 'center'
+      }}>
+        <div style={{
+          background: 'var(--primary-glow)',
+          width: '60px',
+          height: '60px',
+          borderRadius: '16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          margin: '0 auto 24px',
+          color: 'var(--primary)'
+        }}>
+          <LogIn size={32} />
+        </div>
+        <h2 style={{ marginBottom: '10px', fontSize: '1.8rem' }}>Welcome Back</h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '32px' }}>Sign in to manage your help desk tickets</p>
+
+        {error && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            background: 'var(--danger-glow)',
+            color: 'var(--danger)',
+            border: '1px solid rgba(239, 68, 68, 0.3)',
+            borderRadius: '10px',
+            padding: '12px 16px',
+            marginBottom: '24px',
+            fontSize: '0.9rem',
+            textAlign: 'left'
+          }}>
+            <ShieldAlert size={20} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          <div className="input-group">
+            <label className="input-label">Email Address</label>
+            <div style={{ position: 'relative' }}>
+              <Mail size={18} style={{
+                position: 'absolute',
+                left: '14px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--text-muted)'
+              }} />
+              <input
+                type="email"
+                required
+                className="form-input"
+                style={{ paddingLeft: '44px' }}
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="input-group" style={{ marginBottom: '32px' }}>
+            <label className="input-label">Password</label>
+            <div style={{ position: 'relative' }}>
+              <Key size={18} style={{
+                position: 'absolute',
+                left: '14px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--text-muted)'
+              }} />
+              <input
+                type="password"
+                required
+                className="form-input"
+                style={{ paddingLeft: '44px' }}
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            style={{ width: '100%', padding: '14px' }}
+            disabled={isLoading}
+          >
+            {isLoading ? 'Signing in...' : 'Sign In'}
+          </button>
+        </form>
+
+        <p style={{ marginTop: '24px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+          Don't have an account?{' '}
+          <Link to="/register" style={{ fontWeight: '600' }}>
+            Create one
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export default Login;
