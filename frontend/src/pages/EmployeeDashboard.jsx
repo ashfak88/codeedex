@@ -15,6 +15,7 @@ const EmployeeDashboard = () => {
   
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sort, setSort] = useState('createdAt_desc');
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
@@ -52,8 +53,15 @@ const EmployeeDashboard = () => {
 
   
   useEffect(() => {
-    fetchTickets(1, search, sort, true);
-  }, [search, sort, fetchTickets]);
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 500);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  useEffect(() => {
+    fetchTickets(1, debouncedSearch, sort, true);
+  }, [debouncedSearch, sort, fetchTickets]);
 
   
   const observer = useRef();
